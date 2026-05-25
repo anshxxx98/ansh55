@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ansh Chat</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#ff0080,#7928ca,#00d4ff);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.container{
+width:95%;
+max-width:700px;
+height:90vh;
+background:white;
+border-radius:20px;
+overflow:hidden;
+display:flex;
+flex-direction:column;
+box-shadow:0 0 25px rgba(0,0,0,.3);
+}
+
+.header{
+background:#6c63ff;
+color:white;
+padding:15px;
+text-align:center;
+font-size:24px;
+font-weight:bold;
+}
+
+.join{
+padding:10px;
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+}
+
+.join input{
+flex:1;
+padding:10px;
+border:2px solid #ddd;
+border-radius:10px;
+}
+
+.join button{
+padding:10px 15px;
+border:none;
+background:#6c63ff;
+color:white;
+border-radius:10px;
+cursor:pointer;
+}
+
+#chat{
+flex:1;
+overflow-y:auto;
+padding:15px;
+background:#f3f4f6;
+}
+
+.message{
+background:#6c63ff;
+color:white;
+padding:10px;
+margin-bottom:10px;
+border-radius:12px;
+}
+
+.send{
+display:flex;
+padding:10px;
+gap:10px;
+}
+
+.send input{
+flex:1;
+padding:12px;
+border:2px solid #ddd;
+border-radius:10px;
+}
+
+.send button{
+padding:12px 20px;
+background:#00c853;
+color:white;
+border:none;
+border-radius:10px;
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="header">
+💬 ANSH REAL CHAT
+</div>
+
+<div class="join">
+<input id="name" placeholder="Your Name">
+<input id="room" placeholder="Room ID">
+<button onclick="joinRoom()">Join Room</button>
+</div>
+
+<div id="chat"></div>
+
+<div class="send">
+<input id="msg" placeholder="Type message">
+<button onclick="sendMessage()">Send</button>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+addDoc,
+query,
+orderBy,
+onSnapshot
+}
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyCJptUcX8ZGoh8E4OiBz50RE-AdSdzfjOc",
+authDomain: "chat-s-by-ansh-rathore.firebaseapp.com",
+projectId: "chat-s-by-ansh-rathore",
+storageBucket: "chat-s-by-ansh-rathore.firebasestorage.app",
+messagingSenderId: "583142772368",
+appId: "1:583142772368:web:9f1c3d4a1142b13bde5215"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let username="";
+let roomId="";
+let listenerStarted=false;
+
+window.joinRoom = function(){
+
+username=document.getElementById("name").value.trim();
+roomId=document.getElementById("room").value.trim();
+
+if(!username || !roomId){
+alert("Name and Room ID required");
+return;
+}
+
+if(listenerStarted) return;
+
+listenerStarted=true;
+
+const q=query(
+collection(db,"rooms",roomId,"messages"),
+orderBy("time")
+);
+
+onSnapshot(q,(snapshot)=>{
+
+const chat=document.getElementById("chat");
+chat.innerHTML="";
+
+snapshot.forEach((doc)=>{
+
+const data=doc.data();
+
+chat.innerHTML+=`
+<div class="message">
+<b>${data.name}</b><br>
+${data.text}
+</div>
+`;
+
+});
+
+chat.scrollTop=chat.scrollHeight;
+
+});
+
+alert("Joined Room : "+roomId);
+}
+
+window.sendMessage = async function(){
+
+const text=document.getElementById("msg").value.trim();
+
+if(!text || !roomId) return;
+
+await addDoc(
+collection(db,"rooms",roomId,"messages"),
+{
+name:username,
+text:text,
+time:Date.now()
+}
+);
+
+document.getElementById("msg").value="";
+}
+
+</script>
+
+</body>
+</html>
